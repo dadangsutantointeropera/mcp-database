@@ -1,6 +1,6 @@
 {
   "name": "mcp-database",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Universal MCP server for PostgreSQL, MySQL, SQLite, MongoDB, Redis, and MSSQL",
   "module": "src/index.ts",
   "type": "module",
