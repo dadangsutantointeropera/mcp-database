@@ -1,15 +1,15 @@
-import { Database } from "bun:sqlite";
+import Database from "better-sqlite3";
 import type { DatabaseAdapter } from "./base.ts";
 import type { TableInfo, ColumnInfo, QueryResult } from "../types.ts";
 
 export class SQLiteAdapter implements DatabaseAdapter {
-  private db: Database | null = null;
+  private db: Database.Database | null = null;
 
   constructor(private url: string) {}
 
   async connect(): Promise<void> {
     this.db = new Database(this.url);
-    this.db.run("PRAGMA journal_mode=WAL");
+    this.db.pragma("journal_mode = WAL");
   }
 
   async disconnect(): Promise<void> {
@@ -17,21 +17,21 @@ export class SQLiteAdapter implements DatabaseAdapter {
     this.db = null;
   }
 
-  private getDb(): Database {
+  private getDb(): Database.Database {
     if (!this.db) throw new Error("Not connected");
     return this.db;
   }
 
   async listTables(): Promise<TableInfo[]> {
     const rows = this.getDb()
-      .query("SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'")
+      .prepare("SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'")
       .all() as { name: string; type: string }[];
     return rows.map((r) => ({ name: r.name, type: r.type }));
   }
 
   async describeTable(table: string): Promise<ColumnInfo[]> {
     const rows = this.getDb()
-      .query(`PRAGMA table_info("${table}")`)
+      .prepare(`PRAGMA table_info("${table}")`)
       .all() as { name: string; type: string; notnull: number; pk: number; dflt_value: string | null }[];
     return rows.map((r) => ({
       name: r.name,
@@ -48,7 +48,7 @@ export class SQLiteAdapter implements DatabaseAdapter {
 
     // For non-SELECT statements, use run()
     if (!trimmed.startsWith("SELECT") && !trimmed.startsWith("PRAGMA") && !trimmed.startsWith("EXPLAIN")) {
-      const result = db.run(sql);
+      const result = db.prepare(sql).run();
       return {
         columns: ["changes"],
         rows: [{ changes: result.changes }],
@@ -56,8 +56,7 @@ export class SQLiteAdapter implements DatabaseAdapter {
       };
     }
 
-    const stmt = db.query(sql);
-    const rows = stmt.all() as Record<string, unknown>[];
+    const rows = db.prepare(sql).all() as Record<string, unknown>[];
     const columns = rows.length > 0 ? Object.keys(rows[0]!) : [];
     return { columns, rows, rowCount: rows.length };
   }
@@ -90,7 +89,7 @@ export class SQLiteAdapter implements DatabaseAdapter {
     const whereClauses = Object.keys(condition).map((k) => `"${k}" = ?`);
     const sql = `UPDATE "${table}" SET ${setClauses.join(", ")} WHERE ${whereClauses.join(" AND ")}`;
     const params = [...Object.values(values), ...Object.values(condition)];
-    const result = db.run(sql, ...params);
+    const result = db.prepare(sql).run(...params);
     return result.changes;
   }
 
@@ -98,7 +97,7 @@ export class SQLiteAdapter implements DatabaseAdapter {
     const db = this.getDb();
     const whereClauses = Object.keys(condition).map((k) => `"${k}" = ?`);
     const sql = `DELETE FROM "${table}" WHERE ${whereClauses.join(" AND ")}`;
-    const result = db.run(sql, ...Object.values(condition));
+    const result = db.prepare(sql).run(...Object.values(condition));
     return result.changes;
   }
 }
