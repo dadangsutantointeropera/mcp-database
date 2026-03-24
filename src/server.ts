@@ -40,10 +40,12 @@ export async function createMcpServer(appConfig: AppConfig) {
   }
 
   // Tool: list_connections
-  server.tool(
+  server.registerTool(
     "list_connections",
-    "List all configured database connections with their types and access modes",
-    {},
+    {
+      description: "List all configured database connections with their types and access modes",
+      inputSchema: z.object({}),
+    },
     async () => {
       const list = Array.from(connections.values()).map((c) => ({
         name: c.config.name,
@@ -56,11 +58,13 @@ export async function createMcpServer(appConfig: AppConfig) {
   );
 
   // Tool: list_tables
-  server.tool(
+  server.registerTool(
     "list_tables",
-    "List tables, collections, or key patterns in a database",
     {
-      connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      description: "List tables, collections, or key patterns in a database",
+      inputSchema: z.object({
+        connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      }),
     },
     async ({ connection }) => {
       const conn = getConnection(connection);
@@ -70,12 +74,14 @@ export async function createMcpServer(appConfig: AppConfig) {
   );
 
   // Tool: describe_table
-  server.tool(
+  server.registerTool(
     "describe_table",
-    "Show schema, columns, and indexes for a table or collection",
     {
-      table: z.string().describe("Table or collection name"),
-      connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      description: "Show schema, columns, and indexes for a table or collection",
+      inputSchema: z.object({
+        table: z.string().describe("Table or collection name"),
+        connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      }),
     },
     async ({ table, connection }) => {
       const conn = getConnection(connection);
@@ -85,12 +91,15 @@ export async function createMcpServer(appConfig: AppConfig) {
   );
 
   // Tool: query
-  server.tool(
+  server.registerTool(
     "query",
-    "Run a raw SQL query, Redis command, or MongoDB JSON query. For MongoDB: {\"collection\": \"name\", \"method\": \"find\", \"filter\": {}}. For Redis: \"GET key\" or \"HGETALL key\".",
     {
-      sql: z.string().describe("SQL query, Redis command, or MongoDB JSON query"),
-      connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      description:
+        'Run a raw SQL query, Redis command, or MongoDB JSON query. For MongoDB: {"collection": "name", "method": "find", "filter": {}}. For Redis: "GET key" or "HGETALL key".',
+      inputSchema: z.object({
+        sql: z.string().describe("SQL query, Redis command, or MongoDB JSON query"),
+        connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      }),
     },
     async ({ sql, connection }) => {
       const conn = getConnection(connection);
@@ -103,13 +112,15 @@ export async function createMcpServer(appConfig: AppConfig) {
   );
 
   // Tool: insert_rows
-  server.tool(
+  server.registerTool(
     "insert_rows",
-    "Insert one or more rows into a table or collection",
     {
-      table: z.string().describe("Table or collection name"),
-      rows: z.array(z.record(z.unknown())).describe("Array of row objects to insert"),
-      connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      description: "Insert one or more rows into a table or collection",
+      inputSchema: z.object({
+        table: z.string().describe("Table or collection name"),
+        rows: z.array(z.record(z.string(), z.unknown())).describe("Array of row objects to insert"),
+        connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      }),
     },
     async ({ table, rows, connection }) => {
       const conn = getConnection(connection);
@@ -120,14 +131,16 @@ export async function createMcpServer(appConfig: AppConfig) {
   );
 
   // Tool: update_rows
-  server.tool(
+  server.registerTool(
     "update_rows",
-    "Update rows matching a condition in a table or collection",
     {
-      table: z.string().describe("Table or collection name"),
-      condition: z.record(z.unknown()).describe("Key-value pairs for WHERE/filter condition"),
-      values: z.record(z.unknown()).describe("Key-value pairs of columns/fields to update"),
-      connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      description: "Update rows matching a condition in a table or collection",
+      inputSchema: z.object({
+        table: z.string().describe("Table or collection name"),
+        condition: z.record(z.string(), z.unknown()).describe("Key-value pairs for WHERE/filter condition"),
+        values: z.record(z.string(), z.unknown()).describe("Key-value pairs of columns/fields to update"),
+        connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      }),
     },
     async ({ table, condition, values, connection }) => {
       const conn = getConnection(connection);
@@ -138,13 +151,15 @@ export async function createMcpServer(appConfig: AppConfig) {
   );
 
   // Tool: delete_rows
-  server.tool(
+  server.registerTool(
     "delete_rows",
-    "Delete rows matching a condition from a table or collection",
     {
-      table: z.string().describe("Table or collection name"),
-      condition: z.record(z.unknown()).describe("Key-value pairs for WHERE/filter condition"),
-      connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      description: "Delete rows matching a condition from a table or collection",
+      inputSchema: z.object({
+        table: z.string().describe("Table or collection name"),
+        condition: z.record(z.string(), z.unknown()).describe("Key-value pairs for WHERE/filter condition"),
+        connection: z.string().optional().describe("Connection name (uses default if omitted)"),
+      }),
     },
     async ({ table, condition, connection }) => {
       const conn = getConnection(connection);

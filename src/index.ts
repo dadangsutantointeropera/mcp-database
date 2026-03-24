@@ -1,31 +1,50 @@
+#!/usr/bin/env bun
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { loadConfig } from "./config.ts";
+import { resolveConfig } from "./config.ts";
 import { createMcpServer } from "./server.ts";
+import type { DatabaseType } from "./types.ts";
 
 function parseArgs(args: string[]) {
-  let configPath = "./config.json";
+  let configPath: string | undefined;
+  let jsonConfig: string | undefined;
+  let url: string | undefined;
+  let type: DatabaseType | undefined;
+  let name: string | undefined;
+  let readonly = false;
   let sse = false;
   let port = 3000;
 
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--config" && args[i + 1]) {
+    const arg = args[i]!;
+    if (arg === "--config" && args[i + 1]) {
       configPath = args[++i]!;
-    } else if (args[i] === "--sse") {
+    } else if (arg === "--json" && args[i + 1]) {
+      jsonConfig = args[++i]!;
+    } else if (arg === "--type" && args[i + 1]) {
+      type = args[++i]! as DatabaseType;
+    } else if (arg === "--name" && args[i + 1]) {
+      name = args[++i]!;
+    } else if (arg === "--readonly") {
+      readonly = true;
+    } else if (arg === "--sse") {
       sse = true;
-    } else if (args[i] === "--port" && args[i + 1]) {
+    } else if (arg === "--port" && args[i + 1]) {
       port = parseInt(args[++i]!);
+    } else if (!arg.startsWith("--") && !url) {
+      // Positional argument = connection URL
+      url = arg;
     }
   }
 
-  return { configPath, sse, port };
+  return { configPath, jsonConfig, url, type, name, readonly, sse, port };
 }
 
 async function main() {
-  const { configPath, sse, port } = parseArgs(process.argv.slice(2));
+  const { configPath, jsonConfig, url, type, name, readonly, sse, port } = parseArgs(process.argv.slice(2));
 
-  const config = loadConfig(configPath);
+  const config = resolveConfig({ configPath, jsonConfig, url, type, name, readonly });
   const { server, cleanup } = await createMcpServer(config);
 
   process.on("SIGINT", async () => {
