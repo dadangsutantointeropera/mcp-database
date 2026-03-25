@@ -4,7 +4,7 @@
   "description": "Universal MCP server for PostgreSQL, MySQL, SQLite, MongoDB, Redis, and MSSQL",
   "module": "src/index.ts",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": [
     "mcp",
     "database",
